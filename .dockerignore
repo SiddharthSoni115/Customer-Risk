@@ -1,0 +1,31 @@
+.venv
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env.bak/
+.env
+.pytest_cache/
+
+# DVC and Git
+.dvc/
+.git/
+.github/
+
+# Ignore local data, docs, media, and tests not needed at runtime
+data/
+logs/
+research/
+tests/
+assets/
+Customer Risk.gif
+PROJECT_OVERVIEW.md
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo

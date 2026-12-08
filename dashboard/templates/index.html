@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Risk Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="background-mesh"></div>
+    <div class="container">
+        <header class="header animate-fade-in">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="logo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+                    <div class="header-text">
+                        <h1>Customer Risk Intelligence</h1>
+                        <p>AI-Powered Scorecard &amp; Default Prediction</p>
+                    </div>
+                </div>
+                <nav class="nav-links">
+                    <a href="/" class="nav-item active">Dashboard</a>
+                    <a href="/model-info" class="nav-item">Model &amp; Metrics</a>
+                </nav>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <section class="card form-section animate-slide-up" style="animation-delay: 0.1s;">
+                <div class="card-header">
+                    <h2>Application Details</h2>
+                    <span class="badge">{{ fields|length }} Active Features</span>
+                </div>
+
+                {% if errors %}
+                <div style="background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.9rem;">
+                    <strong>Validation Error:</strong>
+                    <ul style="margin-left: 1.25rem; margin-top: 0.35rem;">
+                        {% for err in errors %}
+                        <li>{{ err }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="/">
+                    <div class="form-grid">
+                        {% for field in fields %}
+                        <div class="form-group">
+                            <label for="{{ field['name'] }}">{{ field['label'] }}</label>
+                            {% if field['type'] == 'number' %}
+                            <input
+                                type="number"
+                                id="{{ field['name'] }}"
+                                name="{{ field['name'] }}"
+                                required
+                                min="{{ field['min'] }}"
+                                max="{{ field['max'] }}"
+                                step="{{ field['step'] }}"
+                                placeholder="{{ field['placeholder'] }}"
+                                value="{{ form.get(field['name'], field['default']) }}"
+                            >
+                            {% else %}
+                            <div class="select-wrapper">
+                                <select id="{{ field['name'] }}" name="{{ field['name'] }}" required>
+                                    {% set selected_val = form.get(field['name'], field['default']) %}
+                                    {% for code, label in field['options'] %}
+                                    <option value="{{ code }}" {% if selected_val == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg>
+                        Calculate Risk Profile
+                    </button>
+                </form>
+            </section>
+
+            {% if result %}
+            <section class="results-section">
+                <div class="card result-hero animate-slide-up" style="animation-delay: 0.2s;">
+
+                    <div class="gauge-container">
+                        <svg viewBox="0 0 200 120" class="gauge">
+                            <path class="gauge-track" d="M 20 100 A 80 80 0 0 1 180 100" />
+                            <path class="gauge-fill {{ result['Decision_Class'] }}" d="M 20 100 A 80 80 0 0 1 180 100" style="stroke-dasharray: {{ result['Score_Percent'] * 2.51 }} 251;" />
+                        </svg>
+                        <div class="gauge-text">
+                            <span class="score-value counter">{{ result['Credit Score'] }}</span>
+                            <span class="score-label">Credit Score</span>
+                        </div>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <span class="stat-label">Probability of Default</span>
+                            <span class="stat-value">{{ result['Probability of Default Formatted'] }}</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Risk Grade</span>
+                            <span class="stat-value">{{ result['Risk Grade'].upper() }}</span>
+                        </div>
+                    </div>
+
+                    <div class="decision-box {{ result['Decision_Class'] }}">
+                        <div class="decision-icon">
+                            {% if result['Decision_Class'] == 'approve' %}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            {% elif result['Decision_Class'] == 'reject' %}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                            {% else %}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            {% endif %}
+                        </div>
+                        <div class="decision-text">
+                            <strong>{{ result['Decision'] }}</strong>
+                            <span>Approve &ge; {{ result['Approve Score Min'] }} | Reject &le; {{ result['Reject Score Max'] }}</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1rem; font-size: 0.8rem; padding: 0.5rem; border-radius: 4px; background: rgba(0,0,0,0.2);">
+                        {% if result['db_status'] == 'success' %}
+                        <span style="color: var(--success);">✓ Audit Log Saved to PostgreSQL</span>
+                        {% else %}
+                        <span style="color: var(--danger);">⚠ DB Error: {{ result['db_status'] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card drivers-card animate-slide-up" style="animation-delay: 0.3s;">
+                    <div class="drivers-header">
+                        <h3>Score Contribution by Feature</h3>
+                        <p>Mathematical breakdown of the risk drivers</p>
+                    </div>
+
+                    <div class="drivers-group">
+                        <h4>Top Risk Drivers (Score Penalties)</h4>
+                        <ul class="driver-list risk">
+                            {% for driver in result['Risk Drivers'] %}
+                                {% if driver['score_contribution'] < 0 %}
+                                <li class="driver-item" style="animation-delay: {{ 0.4 + loop.index * 0.05 }}s;">
+                                    <div class="driver-info">
+                                        <span class="feature-name">{{ driver['feature'].replace('_binned', '').replace('_', ' ') }}</span>
+                                        <span class="feature-val">{{ driver['bin'] }}</span>
+                                    </div>
+                                    <div class="bar-container">
+                                        <div class="bar-track">
+                                            <div class="bar-fill negative" style="width: {{ [(-driver['score_contribution'] / 30 * 100), 100]|min }}%"></div>
+                                        </div>
+                                        <span class="points negative">{{ "%.1f"|format(driver['score_contribution']) }} pts</span>
+                                    </div>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="drivers-group mt-4">
+                        <h4>Top Positive Drivers (Score Boosts)</h4>
+                        <ul class="driver-list positive">
+                            {% for driver in result['Positive Drivers'] %}
+                                {% if driver['score_contribution'] > 0 %}
+                                <li class="driver-item" style="animation-delay: {{ 0.6 + loop.index * 0.05 }}s;">
+                                    <div class="driver-info">
+                                        <span class="feature-name">{{ driver['feature'].replace('_binned', '').replace('_', ' ') }}</span>
+                                        <span class="feature-val">{{ driver['bin'] }}</span>
+                                    </div>
+                                    <div class="bar-container">
+                                        <div class="bar-track">
+                                            <div class="bar-fill positive" style="width: {{ [(driver['score_contribution'] / 30 * 100), 100]|min }}%"></div>
+                                        </div>
+                                        <span class="points positive">+{{ "%.1f"|format(driver['score_contribution']) }} pts</span>
+                                    </div>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            {% else %}
+            <section class="empty-state card animate-fade-in" style="animation-delay: 0.2s;">
+                <div class="empty-content">
+                    <div class="empty-icon-wrapper">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M8 15h8"/></svg>
+                    </div>
+                    <h3>Ready for Assessment</h3>
+                    <p>Enter the applicant's financial details to generate a comprehensive scorecard, default probability, and risk breakdown.</p>
+                </div>
+            </section>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>
